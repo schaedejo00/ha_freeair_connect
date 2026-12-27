@@ -4,7 +4,7 @@ import base64
 from dataclasses import asdict
 from datetime import datetime
 
-from FreeAir import Connect
+from FreeAir import Connect, Data
 import pytest
 
 from tests.simulator.payload import Values, encode, encrypt
@@ -14,10 +14,11 @@ PASSWORD = "secret"
 
 
 def decode_local(values):
-    """Decode a payload received in local server mode."""
+    """Decode a payload received in local server mode, even with impossible values."""
     client = Connect("99999", PASSWORD, server_mode=True)
     encrypted = encrypt(encode(values), PASSWORD)
-    return client.parse(encrypted, NOW, "2x14x0", "2x14x0")
+    data = client._decrypt(encrypted, crypt256=False)
+    return Data(data, NOW, "2x14x0", "2x14x0", crypt256=False)
 
 
 def decode_cloud(values, version, aes256):

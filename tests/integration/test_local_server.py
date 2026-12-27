@@ -154,3 +154,20 @@ async def test_command(hass, port, url):
     unknown = FakeDevice(serial_no="11111")
     assert await hass.async_add_executor_job(unknown.poll, url) == "OK"
     assert await hass.async_add_executor_job(unknown.push, url) == "OK"
+
+
+async def test_wrong_password(hass, port, url):
+    """Show no values, and recover if the password is right again."""
+    await _setup(hass, add_entry(hass, port=port))
+    entity_id = "sensor.freeair_99999_temp_supply"
+    device = FakeDevice()
+    await hass.async_add_executor_job(device.push, url)
+    device.password = "other"
+    for expected in ("18.5", "18.5", "unavailable", "unavailable"):
+        await hass.async_add_executor_job(device.push, url)
+        await hass.async_block_till_done()
+        assert hass.states.get(entity_id).state == expected
+    device.password = "secret"
+    await hass.async_add_executor_job(device.push, url)
+    await hass.async_block_till_done()
+    assert hass.states.get(entity_id).state == "18.5"
