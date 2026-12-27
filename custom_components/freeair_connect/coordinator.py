@@ -13,7 +13,7 @@ from homeassistant.helpers.update_coordinator import (DataUpdateCoordinator,
                                                       UpdateFailed)
 
 from .const import CONF_PASSWORD, CONF_SERIAL_NO, CONF_SERVER_MODE, DOMAIN
-from .FreeAir import Connect
+from .FreeAir import Connect, WrongPasswordError
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -101,6 +101,12 @@ class FreeAirCoordinator(DataUpdateCoordinator):
     def parse(self, encrypted_bytes, version):
         """Handle data from the local server."""
         data = self._fac.parse(encrypted_bytes, datetime.now(), version, version)
+        if data is None:
+            if self._fac.is_password_wrong:
+                self.async_set_update_error(
+                    WrongPasswordError("The password seems to be wrong")
+                )
+            return
         self._start_timer(LOCAL_TIMEOUT, self._handle_timeout)
         self.async_set_updated_data(data)
 
