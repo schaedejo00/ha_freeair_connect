@@ -1,14 +1,21 @@
 from homeassistant.components.sensor import (SensorDeviceClass, SensorEntity,
                                              SensorStateClass)
-from homeassistant.const import (CONCENTRATION_PARTS_PER_MILLION, PERCENTAGE,
-                                 REVOLUTIONS_PER_MINUTE,
+from homeassistant.const import (PERCENTAGE, REVOLUTIONS_PER_MINUTE,
                                  SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
-                                 UnitOfPower, UnitOfPressure,
+                                 EntityCategory, UnitOfPower, UnitOfPressure,
                                  UnitOfTemperature, UnitOfTime,
                                  UnitOfVolumeFlowRate)
-from homeassistant.helpers.entity import EntityCategory
 
 from .entity import FreeAirEntity
+
+try:
+    from homeassistant.const import UnitOfRatio
+
+    PARTS_PER_MILLION = UnitOfRatio.PARTS_PER_MILLION
+except ImportError:
+    # Older versions of Home Assistant
+    from homeassistant.const import \
+        CONCENTRATION_PARTS_PER_MILLION as PARTS_PER_MILLION
 
 
 class SensorSpec:
@@ -98,7 +105,7 @@ ENTITY_LIST = [
     ),
     SensorSpec(
         id="co2_extract",
-        uom=CONCENTRATION_PARTS_PER_MILLION,
+        uom=PARTS_PER_MILLION,
         device_class=SensorDeviceClass.CO2,
         state_class=SensorStateClass.MEASUREMENT,
     ),

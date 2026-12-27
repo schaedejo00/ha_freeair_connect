@@ -11,7 +11,7 @@ from .const import (CONF_LOCAL_SERVER_PORT, CONF_PASSWORD, CONF_SERIAL_NO,
 PORT_SCHEMA = vol.All(vol.Coerce(int), vol.Range(min=1, max=65535))
 
 
-class FreeAirOptionsFlowHandler(config_entries.OptionsFlow):
+class FreeAirOptionsFlowHandler(config_entries.OptionsFlowWithReload):
     """Options flow to change settings after initial setup."""
 
     async def async_step_init(self, user_input=None):
