@@ -159,6 +159,32 @@ ENTITY_LIST = [
         state_class=SensorStateClass.MEASUREMENT,
     ),
     SensorSpec(
+        id="air_flow_2nd_room",
+        uom=UnitOfVolumeFlowRate.CUBIC_METERS_PER_HOUR,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+    # Damper positions are raw values from 0 to 31.
+    SensorSpec(
+        id="vent_pos_supply",
+        state_class=SensorStateClass.MEASUREMENT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+    SensorSpec(
+        id="vent_pos_extract",
+        state_class=SensorStateClass.MEASUREMENT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+    SensorSpec(
+        id="vent_pos_bath",
+        state_class=SensorStateClass.MEASUREMENT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+    SensorSpec(
+        id="vent_pos_bypass",
+        state_class=SensorStateClass.MEASUREMENT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+    SensorSpec(
         id="filter_hours",
         uom=UnitOfTime.HOURS,
         state_class=SensorStateClass.TOTAL_INCREASING,
