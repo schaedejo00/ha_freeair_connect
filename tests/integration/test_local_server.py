@@ -1,0 +1,126 @@
+"""Run the local server and send requests of simulated devices to it."""
+
+import socket
+from urllib.error import HTTPError
+from urllib.request import urlopen
+
+from homeassistant.config_entries import ConfigEntryState
+import pytest
+
+from custom_components.freeair_connect.const import DOMAIN
+from tests.simulator.device import CONTROL_PATH, DATA_PATH, FakeDevice
+
+from .conftest import add_entry
+
+pytestmark = pytest.mark.usefixtures("socket_enabled")
+
+
+@pytest.fixture
+def port(unused_tcp_port_factory):
+    """Return a free port."""
+    return unused_tcp_port_factory()
+
+
+@pytest.fixture
+def url(port):
+    """Return the address of the local server."""
+    return f"http://127.0.0.1:{port}"
+
+
+async def _setup(hass, entry):
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+
+async def test_data_is_shown(hass, port, url):
+    """Show the values a device sends."""
+    await _setup(hass, add_entry(hass, port=port))
+    device = FakeDevice()
+    device.values.temp_outdoor = -5.0
+    await hass.async_add_executor_job(device.push, url)
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.freeair_99999_temp_outdoor").state == "-5.0"
+
+
+@pytest.mark.parametrize(
+    "request_path",
+    [
+        DATA_PATH,
+        CONTROL_PATH,
+        f"{DATA_PATH}?s=1&b=1",
+        f"{DATA_PATH}?s=1x1x99999y2x14x0",
+        f"{DATA_PATH}?s=1x1x99999y2x14x0&b=abc",
+        f"{DATA_PATH}?s=1x1x99999y2x14x0&b=%C3%A4",
+        f"{DATA_PATH}?s=1x1x99999y2x14x0&b=AAAA",
+    ],
+)
+async def test_malformed_requests(hass, port, url, caplog, request_path):
+    """Reject malformed requests without an internal error."""
+    await _setup(hass, add_entry(hass, port=port))
+    with pytest.raises(HTTPError) as error:
+        await hass.async_add_executor_job(urlopen, url + request_path)
+    assert error.value.code == 400
+    assert "Traceback" not in caplog.text
+
+
+async def test_unknown_device_is_logged_once(hass, port, url, caplog):
+    """Do not fill the log with the same message."""
+    await _setup(hass, add_entry(hass, port=port))
+    device = FakeDevice(serial_no="11111")
+    for _ in range(3):
+        await hass.async_add_executor_job(device.push, url)
+        await hass.async_add_executor_job(device.poll, url)
+    assert caplog.text.count("unknown device '11111'") == 1
+
+
+async def test_occupied_port(hass, port, url):
+    """Try again later if the port is occupied."""
+    entry = add_entry(hass, port=port)
+    with socket.socket() as other:
+        other.bind(("0.0.0.0", port))
+        other.listen()
+        await _setup(hass, entry)
+        assert entry.state is ConfigEntryState.SETUP_RETRY
+        assert str(port) in entry.reason
+
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.LOADED
+    await hass.async_add_executor_job(FakeDevice().push, url)
+
+
+async def test_two_devices(hass, port, url):
+    """Two devices share the server until the last one is unloaded."""
+    first = add_entry(hass, "11111", port)
+    second = add_entry(hass, "22222", port)
+    # This sets up all devices at the same time, like a start of Home Assistant.
+    await _setup(hass, first)
+    assert first.state is ConfigEntryState.LOADED
+    assert second.state is ConfigEntryState.LOADED
+
+    await hass.config_entries.async_unload(first.entry_id)
+    device = FakeDevice(serial_no="22222")
+    await hass.async_add_executor_job(device.push, url)
+
+    await hass.config_entries.async_unload(second.entry_id)
+    with pytest.raises(OSError):
+        await hass.async_add_executor_job(device.push, url)
+
+
+async def test_different_ports(hass, port, unused_tcp_port_factory, caplog):
+    """Tell the user that there is only one port."""
+    await _setup(hass, add_entry(hass, "11111", port))
+    assert "is ignored" not in caplog.text
+    other_port = unused_tcp_port_factory()
+    second = add_entry(hass, "22222", other_port)
+    await _setup(hass, second)
+    assert f"Port {other_port} of device 22222 is ignored" in caplog.text
+
+
+async def test_fetch_data_keeps_local_data(hass, port, url):
+    """The service only refreshes data from the cloud."""
+    await _setup(hass, add_entry(hass, port=port))
+    await hass.async_add_executor_job(FakeDevice().push, url)
+    await hass.services.async_call(DOMAIN, "fetch_data", blocking=True)
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.freeair_99999_temp_supply").state == "18.5"

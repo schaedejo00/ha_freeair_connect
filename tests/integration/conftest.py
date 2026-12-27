@@ -4,6 +4,7 @@ import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.freeair_connect.const import (
+    CONF_LOCAL_SERVER_PORT,
     CONF_PASSWORD,
     CONF_SERIAL_NO,
     CONF_SERVER_MODE,
@@ -16,17 +17,23 @@ def _enable_custom_integrations(enable_custom_integrations):
     """Let Home Assistant load this integration."""
 
 
-@pytest.fixture
-def cloud_entry(hass):
-    """Return a device that uses the cloud."""
+def add_entry(hass, serial_no="99999", port=None):
+    """Add a device. It uses the local server if a port is given."""
     entry = MockConfigEntry(
         domain=DOMAIN,
-        unique_id=f"{DOMAIN} 99999",
+        unique_id=f"{DOMAIN} {serial_no}",
         data={
-            CONF_SERIAL_NO: "99999",
+            CONF_SERIAL_NO: serial_no,
             CONF_PASSWORD: "secret",
-            CONF_SERVER_MODE: False,
+            CONF_SERVER_MODE: port is not None,
+            CONF_LOCAL_SERVER_PORT: port or 80,
         },
     )
     entry.add_to_hass(hass)
     return entry
+
+
+@pytest.fixture
+def cloud_entry(hass):
+    """Return a device that uses the cloud."""
+    return add_entry(hass)
