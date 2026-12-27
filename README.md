@@ -35,6 +35,12 @@ Instead of polling the freeair-connect.de cloud, the integration can run a local
 
 > **Note:** The local server listens on port 80 by default. Make sure this port is not already in use on your Home Assistant host. You can change the port in the integration options, but only do so when running a reverse proxy in front of the server, since the device expects to reach the server on port 80. All devices share one server, so they need the same port.
 
+> **Security:** The data is encrypted, but the server cannot verify who sends a request. Do not make the port accessible from the internet.
+
+During setup, Home Assistant waits for the first data of the device to check the password. If you change the password at the device later, Home Assistant asks for the new one.
+
+The communication is described in [docs/protocol.md](docs/protocol.md).
+
 ## Refresh Service
 
 If you want to trigger a manual refresh of the data from the cloud, you can call the service (devices in local server mode send their data on their own):
