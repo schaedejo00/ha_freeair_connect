@@ -485,7 +485,7 @@ class Connect:
             return {}
         return ERROR_TEXTS.get(self._fad.error_state, {})
 
-    def _login(self):
+    def login(self):
         r = self._session.post(
             f"{_BASE_URL}/login.php",
             data={"serialnumber": self._serial_no, "serial_password": self._password},
@@ -506,7 +506,7 @@ class Connect:
 
     def update(self):
         """Get the latest data from the cloud."""
-        self._login()
+        self.login()
         entry = self._fetch_data()
         if entry is None:
             raise Exception("No data received")
@@ -567,6 +567,12 @@ class Connect:
         self._fetchtime = timestamp
 
         return self._fad
+
+    def is_password_plausible(self, encrypted_bytes):
+        """Check the password with a single packet (server mode)."""
+        data = self._decrypt(encrypted_bytes, crypt256=False)
+        fad = Data(data, None, "", "", crypt256=False)
+        return fad.count_implausible_values() <= 1
 
     def _check_password(self, fad):
         """Decide whether the data can be used.
@@ -633,7 +639,8 @@ class Connect:
 
     def _decrypt(self, encrypted_bytes, crypt256):
         # The password, filled up with "0", is the key.
-        key = self._password.ljust(32 if crypt256 else 16, "0").encode()
+        size = 32 if crypt256 else 16
+        key = self._password.encode().ljust(size, b"0")[:size]
         iv = _IV_AES256 if crypt256 else _IV_AES128
         decryptor = Cipher(algorithms.AES(key), modes.CBC(iv)).decryptor()
         return decryptor.update(encrypted_bytes) + decryptor.finalize()

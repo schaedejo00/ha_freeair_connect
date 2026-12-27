@@ -16,7 +16,16 @@
     "config": {
       "abort": {
         "already_configured": "Dieses Gerät ist bereits eingerichtet.",
-        "fetch_failed": "Die Daten konnten nicht abgerufen werden."
+        "fetch_failed": "Die Daten konnten nicht abgerufen werden.",
+        "reauth_successful": "Das Passwort wurde aktualisiert."
+      },
+      "error": {
+        "invalid_auth": "Das Passwort ist falsch.",
+        "cannot_connect": "Die Verbindung zu freeair-connect.de ist fehlgeschlagen.",
+        "port_in_use": "Der Port kann nicht verwendet werden. Möglicherweise nutzt ihn bereits ein anderes Programm."
+      },
+      "progress": {
+        "wait": "Warte auf Daten des Geräts, um das Passwort zu prüfen. Das kann bis zu 90 Sekunden dauern."
       },
       "step": {
         "user": {
@@ -29,6 +38,28 @@
           },
           "data_description": {
             "local_server_port": "Nur ändern, wenn ein Reverse-Proxy vor dem Server betrieben wird. Das Gerät erwartet den Server auf Port 80."
+          }
+        },
+        "no_data": {
+          "title": "Keine Daten empfangen",
+          "description": "Das Gerät hat noch keine Daten gesendet. Prüfe, ob in der FreeAir USB-App die IP-Adresse von Home Assistant eingestellt ist und ob die Seriennummer stimmt.",
+          "menu_options": {
+            "wait": "Weiter warten",
+            "save": "Ohne Prüfung des Passworts speichern"
+          }
+        },
+        "password": {
+          "title": "Falsches Passwort",
+          "description": "Die Daten des Geräts lassen sich mit diesem Passwort nicht entschlüsseln. Gib das Passwort des Geräts ein.",
+          "data": {
+            "password": "Passwort"
+          }
+        },
+        "reauth_confirm": {
+          "title": "Passwort erneut eingeben",
+          "description": "Das Passwort des Geräts {serial_no} ist falsch oder wurde am Gerät geändert.",
+          "data": {
+            "password": "Passwort"
           }
         }
       }

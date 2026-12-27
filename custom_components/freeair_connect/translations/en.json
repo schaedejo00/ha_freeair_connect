@@ -16,7 +16,16 @@
     "config": {
       "abort": {
         "already_configured": "This market area is already configured.",
-        "fetch_failed": "Failed to fetch data."
+        "fetch_failed": "Failed to fetch data.",
+        "reauth_successful": "The password was updated."
+      },
+      "error": {
+        "invalid_auth": "The password is wrong.",
+        "cannot_connect": "Failed to connect to freeair-connect.de.",
+        "port_in_use": "The port cannot be used. Another program may already be using it."
+      },
+      "progress": {
+        "wait": "Waiting for data from the device to check the password. This can take up to 90 seconds."
       },
       "step": {
         "user": {
@@ -29,6 +38,28 @@
           },
           "data_description": {
             "local_server_port": "Only change this when running a reverse proxy in front of the server. The device expects to reach the server on port 80."
+          }
+        },
+        "no_data": {
+          "title": "No data received",
+          "description": "The device has not sent any data yet. Check that the IP address of Home Assistant is set in the FreeAir USB app and that the serial number is correct.",
+          "menu_options": {
+            "wait": "Keep waiting",
+            "save": "Save without checking the password"
+          }
+        },
+        "password": {
+          "title": "Wrong password",
+          "description": "The data of the device cannot be decrypted with this password. Enter the password of the device.",
+          "data": {
+            "password": "Password"
+          }
+        },
+        "reauth_confirm": {
+          "title": "Enter the password again",
+          "description": "The password of device {serial_no} is wrong or was changed at the device.",
+          "data": {
+            "password": "Password"
           }
         }
       }
