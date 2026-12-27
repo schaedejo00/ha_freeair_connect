@@ -10,8 +10,6 @@ CONF_LOCAL_SERVER_PORT = "local_server_port"
 
 DEFAULT_LOCAL_SERVER_PORT = 80
 
-UPDATE_SENSORS_SIGNAL = f"{DOMAIN}_update_sensors_signal"
-
 
 CONTROL_AUTO_TEXT = {
     0: "Minimum Ventilation",

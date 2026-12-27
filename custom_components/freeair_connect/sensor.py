@@ -1,5 +1,3 @@
-import logging
-
 from homeassistant.components.sensor import (SensorDeviceClass, SensorEntity,
                                              SensorStateClass)
 from homeassistant.const import (CONCENTRATION_PARTS_PER_MILLION, PERCENTAGE,
@@ -8,13 +6,9 @@ from homeassistant.const import (CONCENTRATION_PARTS_PER_MILLION, PERCENTAGE,
                                  UnitOfPower, UnitOfPressure,
                                  UnitOfTemperature, UnitOfTime,
                                  UnitOfVolumeFlowRate)
-from homeassistant.core import callback
-from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity import EntityCategory
 
-from .const import CONF_SERIAL_NO, DOMAIN, UPDATE_SENSORS_SIGNAL
-
-_LOGGER = logging.getLogger(__name__)
+from .entity import FreeAirEntity
 
 
 class SensorSpec:
@@ -201,93 +195,50 @@ async def async_setup_entry(hass, config_entry, async_add_entities):
     Called by the HA framework after async_setup_platforms has been called
     during initialization of a new integration.
     """
-    shell = hass.data[DOMAIN][config_entry.data[CONF_SERIAL_NO]]
-    unique_id = config_entry.unique_id
+    coordinator = config_entry.runtime_data
 
     entities = []
 
     for spec in ENTITY_LIST:
-        entities.append(FreeAirSensorEntity(hass, unique_id, shell, spec))
+        entities.append(FreeAirSensorEntity(coordinator, spec))
 
-    entities.append(ErrorStateSensorEntity(hass, unique_id, shell))
+    entities.append(ErrorStateSensorEntity(coordinator))
 
     async_add_entities(entities)
 
 
-class FreeAirSensorEntity(SensorEntity):
+class FreeAirSensorEntity(FreeAirEntity, SensorEntity):
     """Home Assistant sensor containing FreeAir data."""
 
-    def __init__(self, hass, unique_id, shell, spec):
-        self._hass = hass
-        self._shell = shell
-        self._spec = spec
-
-        # entity attributes
-        self._attr_device_info = shell.device_info
-        self._attr_unique_id = f"{unique_id}_{spec.id}"
-        self._attr_name = spec.id
+    def __init__(self, coordinator, spec):
+        super().__init__(coordinator, spec.id)
         self._attr_device_class = spec.device_class
         self._attr_state_class = spec.state_class
         self._attr_entity_category = spec.entity_category
         self._attr_translation_key = spec.translation_key
-        self._attr_has_entity_name = True
-        self._attr_should_poll = False
-
         self._attr_native_unit_of_measurement = spec.uom
 
-        if self._shell.data is not None:
-            self._update_sensor()
-
-        async_dispatcher_connect(hass, UPDATE_SENSORS_SIGNAL, self._update_sensor)
-
-    @callback
-    def _update_sensor(self):
-        """Update the value and the extra-state-attributes of the entity."""
-        fad = self._shell.data
-
-        attributes = {"timestamp": getattr(fad, "timestamp", None)}
-        self._attr_extra_state_attributes = attributes
-
-        self._attr_native_value = getattr(fad, self._spec.id, None)
-
-        if self.hass is not None:
-            self.async_write_ha_state()
+    @property
+    def native_value(self):
+        return self._value
 
 
-class ErrorStateSensorEntity(SensorEntity):
+class ErrorStateSensorEntity(FreeAirEntity, SensorEntity):
     """Home Assistant sensor containing FreeAir data."""
 
-    def __init__(self, hass, unique_id, shell):
-        self._hass = hass
-        self._shell = shell
-        self._id = "error_state"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
 
-        # entity attributes
-        self._attr_device_info = shell.device_info
-        self._attr_unique_id = f"{unique_id}_{self._id}"
-        self._attr_name = self._id
-        self._attr_entity_category = EntityCategory.DIAGNOSTIC
-        self._attr_has_entity_name = True
-        self._attr_should_poll = False
+    def __init__(self, coordinator):
+        super().__init__(coordinator, "error_state")
 
-        if self._shell.data is not None:
-            self._update_sensor()
+    @property
+    def native_value(self):
+        return self._value
 
-        async_dispatcher_connect(hass, UPDATE_SENSORS_SIGNAL, self._update_sensor)
-
-    @callback
-    def _update_sensor(self):
-        """Update the value and the extra-state-attributes of the entity."""
-        fad = self._shell.data
-        language = self._hass.config.as_dict()["language"]
-
-        attributes = {
-            "timestamp": getattr(fad, "timestamp", None),
-            "error_text": self._shell.error_text.get(language),
+    @property
+    def extra_state_attributes(self):
+        language = self.hass.config.language
+        return {
+            **super().extra_state_attributes,
+            "error_text": self.coordinator.error_text.get(language),
         }
-        self._attr_extra_state_attributes = attributes
-
-        self._attr_native_value = getattr(fad, self._id, None)
-
-        if self.hass is not None:
-            self.async_write_ha_state()
