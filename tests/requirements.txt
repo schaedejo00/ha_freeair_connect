@@ -1,4 +1,5 @@
-cryptography==50.0.2
+# Home Assistant and its test tools. The constraints keep all packages at the versions
+# that this Home Assistant release was tested with.
+-c https://raw.githubusercontent.com/home-assistant/core/2026.10.4/homeassistant/package_constraints.txt
+pytest-homeassistant-custom-component==0.13.375
 py3rijndael==0.3.3
-pytest==9.0.3
-requests==2.34.2
