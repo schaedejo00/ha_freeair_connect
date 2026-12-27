@@ -1,17 +1,14 @@
-import asyncio
-import base64
 import logging
 import threading
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 import voluptuous as vol
-from aiohttp import web
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import (ATTR_CONFIGURATION_URL, ATTR_HW_VERSION,
                                  ATTR_IDENTIFIERS, ATTR_MANUFACTURER,
                                  ATTR_MODEL, ATTR_NAME, ATTR_SW_VERSION)
 from homeassistant.core import HomeAssistant, ServiceCall, callback
-from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.dispatcher import dispatcher_send
 from homeassistant.helpers.event import (async_call_later,
                                          async_track_time_interval)
@@ -20,6 +17,7 @@ from .const import (CONF_LOCAL_SERVER_PORT, CONF_PASSWORD, CONF_SERIAL_NO,
                     CONF_SERVER_MODE, DEFAULT_LOCAL_SERVER_PORT, DOMAIN,
                     UPDATE_SENSORS_SIGNAL)
 from .FreeAir import Connect
+from .server import BluHomeConnectServer
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -27,75 +25,8 @@ _LOGGER = logging.getLogger(__name__)
 PLATFORMS = ["sensor", "binary_sensor", "number", "select"]
 
 
-class BluHomeConnectServer:
-    def __init__(self, hass: HomeAssistant, port: int = DEFAULT_LOCAL_SERVER_PORT):
-        self._hass = hass
-        self._port = port
-        self._unknown_devices = set()
-
-    @property
-    def port(self):
-        return self._port
-
-    async def blu_home_index(self, request):
-        shell, version = self._parse_s_value(request)
-        if not shell:
-            return web.Response(text="OK")
-        try:
-            # Device uses ';' as base64 padding instead of '='
-            b_value = request.rel_url.query["b"].replace(";", "=")
-            encrypted_data = base64.b64decode(b_value, altchars="-_")
-        except (KeyError, ValueError):
-            raise web.HTTPBadRequest() from None
-        if len(encrypted_data) < 48 or len(encrypted_data) % 16:
-            raise web.HTTPBadRequest()
-        shell.parse(encrypted_data, datetime.now(), version, version)
-        return web.Response(text="OK")
-
-    async def blu_home_control(self, request):
-        shell, _ = self._parse_s_value(request)
-        command = shell.take_command() if shell else None
-        if not command:
-            return web.Response(text="OK")
-        comfort_level, operation_mode = command
-        return web.Response(text=f"heart__beat11{comfort_level}{operation_mode}\n")
-
-    def _parse_s_value(self, request):
-        """Return the shell of the device (None if unknown) and its version."""
-        try:
-            parts = request.rel_url.query["s"].split("y")
-            serial_no = parts[0].split("x")[2]
-            version = parts[1]
-        except (KeyError, IndexError):
-            raise web.HTTPBadRequest() from None
-
-        shell = self._hass.data.get(DOMAIN, {}).get(serial_no)
-        if not shell and serial_no not in self._unknown_devices:
-            self._unknown_devices.add(serial_no)
-            _LOGGER.warning("Received data from unknown device %r", serial_no)
-        return shell, version
-
-    async def start_server(self):
-        app = web.Application()
-        app.add_routes([web.get("/apps/data/blucontrol/", self.blu_home_index)])
-        app.add_routes([web.get("/apps/data/blucontrol/control/", self.blu_home_control)])
-        runner = web.AppRunner(app, access_log=None)
-        await runner.setup()
-        site = web.TCPSite(runner, port=self._port)
-        try:
-            await site.start()
-        except OSError as error:
-            await runner.cleanup()
-            raise ConfigEntryNotReady(
-                f"Failed to start HTTP server on port {self._port}: {error}"
-            ) from error
-        self._hass.data[f"{DOMAIN}_server_runner"] = runner
-        _LOGGER.info("Started HTTP server on port %s", self._port)
-
-
 async def async_setup(hass, config):
-    # Home Assistant sets up several devices at the same time.
-    hass.data[f"{DOMAIN}_server_lock"] = asyncio.Lock()
+    hass.data[f"{DOMAIN}_server"] = BluHomeConnectServer()
 
     async def async_fetch_data(service: ServiceCall) -> None:
         shells = hass.data.setdefault(DOMAIN, {})
@@ -122,21 +53,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     )
 
     if server_mode:
-        async with hass.data[f"{DOMAIN}_server_lock"]:
-            server = hass.data.get(f"{DOMAIN}_server")
-            if not server:
-                server = BluHomeConnectServer(hass, port)
-                await server.start_server()
-                hass.data[f"{DOMAIN}_server"] = server
-        if server.port != port:
-            _LOGGER.warning(
-                "Port %d of device %s is ignored because the local server already "
-                "uses port %d. Set the same port for all devices and restart Home "
-                "Assistant",
-                port,
-                serial_no,
-                server.port,
-            )
+        await hass.data[f"{DOMAIN}_server"].add_device(shell, port)
     else:
         await hass.async_add_executor_job(shell._fac.fetch)
         entry.async_on_unload(
@@ -163,15 +80,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry):
     unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unload_ok:
         shells = hass.data[DOMAIN]
-        del shells[entry.data[CONF_SERIAL_NO]]
-
-        # Stop server if no remaining shells need it
-        if not any(s._server_mode for s in shells.values()):
-            hass.data.pop(f"{DOMAIN}_server", None)
-            runner = hass.data.pop(f"{DOMAIN}_server_runner", None)
-            if runner:
-                await runner.cleanup()
-                _LOGGER.info("Stopped HTTP server")
+        shell = shells.pop(entry.data[CONF_SERIAL_NO])
+        await hass.data[f"{DOMAIN}_server"].remove_device(shell)
 
         if len(shells) == 0:
             del hass.data[DOMAIN]
