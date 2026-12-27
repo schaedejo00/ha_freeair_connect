@@ -53,6 +53,5 @@ class FakeCloud:
         answers = {
             "login.php": {"showLogout": True},
             "values.php": [self._entry],
-            "error.php": {"en": {"long": "damper"}, "de": {"long": "Klappe"}},
         }
         return Mock(ok=True, json=lambda: answers[name])
