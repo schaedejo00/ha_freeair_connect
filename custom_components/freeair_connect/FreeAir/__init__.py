@@ -469,18 +469,19 @@ class Connect:
             raise Exception(f"Login failed: {response.get('serverMessage', 'unknown error')}")
 
     def fetch(self):
-        entry = None
+        """Like update, but log errors instead of raising them."""
         try:
-            self._login()
-            entry = self._fetch_data()
+            self.update()
         except Exception as error:
             self._fad = None
             _LOGGER.error(f"fetch failed for SN {self._serial_no}: {error}")
-            return
 
+    def update(self):
+        """Get the latest data from the cloud."""
+        self._login()
+        entry = self._fetch_data()
         if entry is None:
-            _LOGGER.error(f"No data received for SN {self._serial_no}")
-            return
+            raise Exception("No data received")
 
         encrypted_data = entry["log"]
         timestamp = datetime.strptime(entry["timestamp"], "%Y-%m-%d %H:%M:%S")
