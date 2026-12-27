@@ -1,0 +1,4 @@
+cryptography==50.0.2
+py3rijndael==0.3.3
+pytest==9.0.3
+requests==2.34.2
