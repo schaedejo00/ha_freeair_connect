@@ -1,11 +1,10 @@
 import base64
-import binascii
 import logging
 import time
 from datetime import datetime
 
 import requests
-from py3rijndael import RijndaelCbc, ZeroPadding
+from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
 from .error_texts import ERROR_TEXTS
 
@@ -51,12 +50,12 @@ _ControlAutoMap = {
 
 
 class Data:
-    def __init__(self, rawdata, timestamp, version, version_fa100, crypt256=None):
+    def __init__(self, rawdata, timestamp, version, version_fa100, crypt256):
         self._data = rawdata
         self._timestamp = timestamp
         self._version = version
         self._version_fa100 = version_fa100
-        # Encryption actually used for this payload. None = derive from firmware version.
+        # Encryption actually used for this payload.
         self._crypt256 = crypt256
         self._assumed_states = {}
 
@@ -314,18 +313,9 @@ class Data:
         return self._extract([_BitSlice(34, 4, 1), _BitSlice(21, 0, 7)])
 
     @property
-    def _is_crypt256(self):
-        if self._crypt256 is not None:
-            return self._crypt256
-        parts = self._version.split("x")
-        major = int(parts[0])
-        minor = int(parts[1])
-        return not (major == 2 and (minor <= 13 or minor == 20 or minor == 21))
-
-    @property
     def rssi(self):
         # AES-256 firmware stores RSSI at byte 43; AES-128 at byte 47
-        byte_pos = 43 if self._is_crypt256 else 47
+        byte_pos = 43 if self._crypt256 else 47
         return self._as_signed(self._data[byte_pos], 8)
 
     @property
@@ -419,6 +409,9 @@ class Data:
 _BASE_URL = "https://freeair-connect.de/api"
 
 _TIMEOUT = 30  # seconds
+
+_IV_AES128 = bytes(range(16))
+_IV_AES256 = b"0123456789012345"
 
 _DEFAULT_HEADERS = {
     "Accept-Encoding": "gzip, deflate",
@@ -526,7 +519,8 @@ class Connect:
     def parse(self, encrypted_bytes, timestamp, version, version_fa100):
         """Decrypt and parse raw bytes pushed by the device (server mode)."""
         # Server mode always uses AES-128 regardless of firmware version
-        fad = self._decrypt_aes128(encrypted_bytes, timestamp, version, version_fa100)
+        data = self._decrypt(encrypted_bytes, crypt256=False)
+        fad = Data(data, timestamp, version, version_fa100, crypt256=False)
         self._update_latest(fad)
         self._fad = fad
         self._fetchtime = timestamp
@@ -565,33 +559,17 @@ class Connect:
         return self._comfort_level, self._operation_mode
 
     def _parse(self, encrypted_data, timestamp, version, version_fa100):
-        return self._decrypt(base64.b64decode(encrypted_data), timestamp, version, version_fa100)
+        major, minor = (int(part) for part in version.split("x")[:2])
+        crypt256 = not (major == 2 and (minor <= 13 or minor in (20, 21)))
+        data = self._decrypt(base64.b64decode(encrypted_data), crypt256)
+        return Data(data, timestamp, version, version_fa100, crypt256)
 
-    def _decrypt_aes128(self, encrypted_bytes, timestamp, version, version_fa100):
-        iv = binascii.unhexlify("000102030405060708090a0b0c0d0e0f")
-        pw = self._password.ljust(16, "0")
-        rijndael = RijndaelCbc(key=pw, iv=iv, padding=ZeroPadding(16), block_size=16)
-        data = rijndael.decrypt(encrypted_bytes)
-        return Data(data, timestamp, version, version_fa100, crypt256=False)
-
-    def _decrypt(self, encrypted_bytes, timestamp, version, version_fa100):
-        version_numbers = version.split("x")
-        major = int(version_numbers[0])
-        minor = int(version_numbers[1])
-        if major == 2 and (minor <= 13 or minor == 20 or minor == 21):
-            iv = "000102030405060708090a0b0c0d0e0f"
-            size = 16
-        else:
-            iv = "30313233343536373839303132333435"
-            size = 32
-
-        iv = binascii.unhexlify(iv)
-        pw = self._password.ljust(size, "0")
-
-        rijndael = RijndaelCbc(key=pw, iv=iv, padding=ZeroPadding(16), block_size=16)
-        data = rijndael.decrypt(encrypted_bytes)
-
-        return Data(data, timestamp, version, version_fa100, crypt256=(size == 32))
+    def _decrypt(self, encrypted_bytes, crypt256):
+        # The password, filled up with "0", is the key.
+        key = self._password.ljust(32 if crypt256 else 16, "0").encode()
+        iv = _IV_AES256 if crypt256 else _IV_AES128
+        decryptor = Cipher(algorithms.AES(key), modes.CBC(iv)).decryptor()
+        return decryptor.update(encrypted_bytes) + decryptor.finalize()
 
     def set_comfort_level(self, value):
         assert value >= 1 and value <= 5
