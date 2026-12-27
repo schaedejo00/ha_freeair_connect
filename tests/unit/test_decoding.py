@@ -107,3 +107,12 @@ def test_all_fields_are_readable():
     for name in dir(data):
         if not name.startswith("_"):
             getattr(data, name)
+
+
+@pytest.mark.parametrize(
+    ("dip_switch", "air_flow"), [(0, 0), (1, 30), (2, 60), (3, 100), (255, 100)]
+)
+def test_air_flow_2nd_room(dip_switch, air_flow):
+    """The other DIP switches do not matter."""
+    data = decode_local(Values(dip_switch=dip_switch))
+    assert data.air_flow_2nd_room == air_flow

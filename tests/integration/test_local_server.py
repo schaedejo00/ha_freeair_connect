@@ -171,3 +171,20 @@ async def test_wrong_password(hass, port, url):
     await hass.async_add_executor_job(device.push, url)
     await hass.async_block_till_done()
     assert hass.states.get(entity_id).state == "18.5"
+
+
+async def test_damper_sensors(hass, port, url):
+    """Every damper has its own sensor."""
+    await _setup(hass, add_entry(hass, port=port))
+    device = FakeDevice()
+    device.values.vent_pos_supply = 11
+    device.values.vent_pos_extract = 12
+    device.values.vent_pos_bath = 13
+    device.values.vent_pos_bypass = 14
+    device.values.dip_switch = 2
+    await hass.async_add_executor_job(device.push, url)
+    await hass.async_block_till_done()
+    names = ("vent_pos_supply", "vent_pos_extract", "vent_pos_bath", "vent_pos_bypass")
+    for name, expected in zip(names, ("11", "12", "13", "14")):
+        assert hass.states.get(f"sensor.freeair_99999_{name}").state == expected
+    assert hass.states.get("sensor.freeair_99999_air_flow_2nd_room").state == "60"
