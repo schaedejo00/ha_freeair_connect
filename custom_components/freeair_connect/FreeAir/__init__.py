@@ -376,6 +376,33 @@ class Data:
             1,
         )
 
+    def count_implausible_values(self):
+        """Count values that a device cannot send.
+
+        The data has no checksum. After decryption with a wrong password, it
+        consists of random values.
+        """
+        plausible = [
+            0 <= self.humidity_outdoor_rel <= 100,
+            0 <= self.humidity_extract_rel <= 100,
+            -90 <= self.temp_supply <= 100,
+            -90 <= self.temp_outdoor <= 100,
+            -90 <= self.temp_exhaust <= 100,
+            -90 <= self.temp_virt_sup_exit <= 100,
+            -50 <= self.temp_extract <= 100,
+            250 <= self.co2_extract <= 4080,
+            700 <= self.air_pressure <= 1085,
+            1 <= self.comfort_level <= 5,
+            0 <= self.operation_mode <= 5,
+            0 <= self.fan_speed <= 10,
+            0 <= self.fan_speed_supply <= 3600,
+            0 <= self.fan_speed_extract <= 3600,
+            self.filter_hours <= self.operating_hours,
+            -100 <= self.rssi <= 0,
+            self.error_state in ERROR_TEXTS or self.error_state in (0, 22),
+        ]
+        return plausible.count(False)
+
     def _as_signed(self, value, potenz):
         maxUn = 2**potenz
         if value >= maxUn / 2:
@@ -418,6 +445,10 @@ _DEFAULT_HEADERS = {
 }
 
 
+class WrongPasswordError(Exception):
+    pass
+
+
 class Connect:
     def __init__(self, serial_no, password, server_mode=False):
         self._serial_no = serial_no
@@ -434,6 +465,10 @@ class Connect:
         # Server mode: a command waits until the device asks for it.
         self._command_pending = False
         self._packets_until_confirmation = 0
+        # Server mode: consecutive packets with plausible or implausible data
+        self._good_packets = 0
+        self._bad_packets = 0
+        self._password_confirmed = False
 
     @property
     def fetchtime(self):
@@ -459,7 +494,7 @@ class Connect:
         r.raise_for_status()
         response = r.json()
         if not response.get("showLogout"):
-            raise Exception(f"Login failed: {response.get('serverMessage', 'unknown error')}")
+            raise WrongPasswordError(f"Login failed: {response.get('serverMessage', 'unknown error')}")
 
     def fetch(self):
         """Like update, but log errors instead of raising them."""
@@ -517,15 +552,47 @@ class Connect:
         return next((e for e in entries if e.get("type") == 1), None)
 
     def parse(self, encrypted_bytes, timestamp, version, version_fa100):
-        """Decrypt and parse raw bytes pushed by the device (server mode)."""
+        """Decrypt and parse raw bytes pushed by the device (server mode).
+
+        Return None if the password seems to be wrong.
+        """
         # Server mode always uses AES-128 regardless of firmware version
         data = self._decrypt(encrypted_bytes, crypt256=False)
         fad = Data(data, timestamp, version, version_fa100, crypt256=False)
+        if not self._check_password(fad):
+            return None
+
         self._update_latest(fad)
         self._fad = fad
         self._fetchtime = timestamp
 
         return self._fad
+
+    def _check_password(self, fad):
+        """Decide whether the data can be used.
+
+        About 0.1 % of all packets with a wrong password look flawless, and
+        1.2 % have only one implausible value. A single one is tolerated
+        because it can also be caused by a defective sensor.
+        """
+        implausible_values = fad.count_implausible_values()
+        if implausible_values > 1:
+            self._good_packets = 0
+            self._bad_packets += 1
+            if self._bad_packets >= 3:
+                self._password_confirmed = False
+            return False
+
+        self._bad_packets = 0
+        self._good_packets += 1
+        if implausible_values == 0 or self._good_packets >= 3:
+            self._password_confirmed = True
+        return self._password_confirmed
+
+    @property
+    def is_password_wrong(self):
+        """Server mode: a single bad packet can be a transmission error."""
+        return self._bad_packets >= 3
 
     def _update_latest(self, fad):
         """Take over the values of the device unless a command is on its way."""
