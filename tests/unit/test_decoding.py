@@ -92,3 +92,17 @@ def test_largest_values():
         rssi=-128,
     )
     assert_values(decode_local(values), values)
+
+
+def test_trailing_zeros():
+    """Zero is a normal value and not a padding."""
+    values = Values(rssi=0)
+    assert_values(decode_local(values), values)
+
+
+def test_all_fields_are_readable():
+    """Read every value, like test.py does."""
+    data = decode_cloud(Values(), "2x14x0", True)
+    for name in dir(data):
+        if not name.startswith("_"):
+            getattr(data, name)
