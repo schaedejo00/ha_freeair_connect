@@ -21,6 +21,7 @@ class FakeCloud:
         self.device = FakeDevice()
         self.online = True
         self.requests = []
+        self._logged_in = False
         self._time = datetime(2026, 1, 2, 3, 4, 5)
         self.upload()
 
@@ -50,8 +51,11 @@ class FakeCloud:
             self.device.handle_control_response(
                 f"heart__beat11{data['CL']}{data['OM']}"
             )
+        if name == "login.php":
+            password = kwargs["data"]["serial_password"]
+            self._logged_in = password == self.device.password
         answers = {
-            "login.php": {"showLogout": True},
+            "login.php": {"showLogout": self._logged_in, "serverMessage": "denied"},
             "values.php": [self._entry],
         }
         return Mock(ok=True, json=lambda: answers[name])
