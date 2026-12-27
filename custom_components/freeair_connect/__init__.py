@@ -4,14 +4,12 @@ from homeassistant.core import HomeAssistant, ServiceCall
 
 from .const import CONF_LOCAL_SERVER_PORT, DEFAULT_LOCAL_SERVER_PORT, DOMAIN
 from .coordinator import FreeAirCoordinator
-from .server import BluHomeConnectServer
+from .server import get_server
 
 PLATFORMS = ["sensor", "binary_sensor", "number", "select"]
 
 
 async def async_setup(hass, config):
-    hass.data[DOMAIN] = BluHomeConnectServer()
-
     async def async_fetch_data(service: ServiceCall) -> None:
         for entry in hass.config_entries.async_loaded_entries(DOMAIN):
             if not entry.runtime_data.server_mode:
@@ -31,7 +29,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     if coordinator.server_mode:
         port = entry.options.get(CONF_LOCAL_SERVER_PORT, entry.data.get(CONF_LOCAL_SERVER_PORT, DEFAULT_LOCAL_SERVER_PORT))
-        await hass.data[DOMAIN].add_device(coordinator, port)
+        await get_server(hass).add_device(coordinator, port)
     else:
         await coordinator.async_config_entry_first_refresh()
 
@@ -46,5 +44,5 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry):
     """Unload a config entry."""
     unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unload_ok:
-        await hass.data[DOMAIN].remove_device(entry.runtime_data)
+        await get_server(hass).remove_device(entry.runtime_data)
     return unload_ok

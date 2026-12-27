@@ -5,7 +5,7 @@ import threading
 from datetime import datetime, timedelta
 
 from homeassistant.core import callback
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import ConfigEntryAuthFailed, HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.event import async_call_later
@@ -41,6 +41,7 @@ class FreeAirCoordinator(DataUpdateCoordinator):
         self._fac = Connect(self.serial_no, entry.data[CONF_PASSWORD], self.server_mode)
         # Keep a running request from overwriting a command with older data.
         self._lock = threading.Lock()
+        self._rejected_logins = 0
         self._cancel_timer = None
         entry.async_on_unload(self.cancel_timer)
         if self.server_mode:
@@ -93,16 +94,28 @@ class FreeAirCoordinator(DataUpdateCoordinator):
                 return self._fac.data
 
         try:
-            return await self.hass.async_add_executor_job(update)
+            data = await self.hass.async_add_executor_job(update)
+        except WrongPasswordError as error:
+            # Polling stops until the user has entered a password. Do not rely on a
+            # single answer if the password was right before.
+            self._rejected_logins += 1
+            if self.data is None or self._rejected_logins >= 3:
+                raise ConfigEntryAuthFailed(str(error)) from error
+            raise UpdateFailed(str(error)) from error
         except Exception as error:
             raise UpdateFailed(str(error)) from error
+        self._rejected_logins = 0
+        return data
 
     @callback
     def parse(self, encrypted_bytes, version):
         """Handle data from the local server."""
+        was_password_wrong = self._fac.is_password_wrong
         data = self._fac.parse(encrypted_bytes, datetime.now(), version, version)
         if data is None:
             if self._fac.is_password_wrong:
+                if not was_password_wrong:
+                    self.config_entry.async_start_reauth(self.hass)
                 self.async_set_update_error(
                     WrongPasswordError("The password seems to be wrong")
                 )
