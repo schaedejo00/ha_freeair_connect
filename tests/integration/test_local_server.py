@@ -70,7 +70,7 @@ async def test_unknown_device_is_logged_once(hass, port, url, caplog):
     for _ in range(3):
         await hass.async_add_executor_job(device.push, url)
         await hass.async_add_executor_job(device.poll, url)
-    assert caplog.text.count("unknown device '11111'") == 1
+    assert caplog.text.count("device '11111', which is not set up") == 1
 
 
 async def test_occupied_port(hass, port, url):
