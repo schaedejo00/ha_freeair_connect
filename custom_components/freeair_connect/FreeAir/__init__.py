@@ -243,6 +243,11 @@ class Data:
         return self._extract([_BitSlice(36, 6, 1), _BitSlice(8, 0, 7)])
 
     @property
+    def air_flow_2nd_room(self):
+        """Air flow from the second room as set with the DIP switches."""
+        return (0, 30, 60, 100)[self.dip_switch & 3]
+
+    @property
     def defrost_exhaust(self):
         return self._extract([_BitSlice(24, 5, 2)])
 
