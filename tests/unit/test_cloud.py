@@ -103,7 +103,7 @@ def test_values_survive_a_failed_request(cloud, client):
 def test_command_without_any_data(cloud):
     """The other value is unknown, so there is nothing sensible to send."""
     client = Connect(cloud.device.serial_no, cloud.device.password)
-    with pytest.raises(Exception, match="No data received"):
+    with pytest.raises(Exception, match="No valid data"):
         client.set_comfort_level(5)
     assert cloud.device.commands == []
 

@@ -124,3 +124,33 @@ async def test_fetch_data_keeps_local_data(hass, port, url):
     await hass.services.async_call(DOMAIN, "fetch_data", blocking=True)
     await hass.async_block_till_done()
     assert hass.states.get("sensor.freeair_99999_temp_supply").state == "18.5"
+
+
+async def test_command(hass, port, url):
+    """Send a command once and answer everything else like the cloud."""
+    await _setup(hass, add_entry(hass, port=port))
+    device = FakeDevice()
+
+    async def exchange():
+        answers = [
+            await hass.async_add_executor_job(request, url)
+            for request in (device.poll, device.push)
+        ]
+        await hass.async_block_till_done()
+        return answers
+
+    assert await exchange() == ["OK", "OK"]
+    assert await exchange() == ["OK", "OK"]
+
+    entity_id = "number.freeair_99999_comfort_level"
+    await hass.services.async_call(
+        "number", "set_value", {"entity_id": entity_id, "value": 5}, blocking=True
+    )
+    assert await exchange() == ["heart__beat1151\n", "OK"]
+    assert await exchange() == ["OK", "OK"]
+    assert device.commands == [(5, 1)]
+    assert float(hass.states.get(entity_id).state) == 5
+
+    unknown = FakeDevice(serial_no="11111")
+    assert await hass.async_add_executor_job(unknown.poll, url) == "OK"
+    assert await hass.async_add_executor_job(unknown.push, url) == "OK"
