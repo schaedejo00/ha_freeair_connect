@@ -76,7 +76,9 @@ def test_defective_sensor(client):
         Values(operating_hours=262143, filter_hours=65535),
         Values(air_pressure=700, humidity_outdoor_rel=100, humidity_extract_rel=0),
         Values(fan_speed_supply=0, fan_speed_extract=0, fan_speed=0, error_state=17),
-        Values(operation_mode=5, comfort_level=5, rssi=-100),
+        Values(operation_mode=5, comfort_level=5),
+        # Sent by a real device while it was connecting to the WiFi
+        Values(rssi=7),
     ],
 )
 def test_extreme_values_are_plausible(client, values):
