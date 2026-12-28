@@ -244,6 +244,11 @@ class Data:
         return self._extract([_BitSlice(36, 6, 1), _BitSlice(8, 0, 7)])
 
     @property
+    def room_area(self):
+        """Area of the room as set with the DIP switches."""
+        return (20, 25, 35, 45, 60, 75, 30, 50)[self.dip_switch >> 4 & 7]
+
+    @property
     def air_flow_2nd_room(self):
         """Air flow from the second room as set with the DIP switches."""
         return (0, 30, 60, 100)[self.dip_switch & 3]

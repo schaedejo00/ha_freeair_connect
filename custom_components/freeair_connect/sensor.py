@@ -2,7 +2,7 @@ from homeassistant.components.sensor import (SensorDeviceClass, SensorEntity,
                                              SensorStateClass)
 from homeassistant.const import (PERCENTAGE, REVOLUTIONS_PER_MINUTE,
                                  SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
-                                 EntityCategory, UnitOfPower, UnitOfPressure,
+                                 EntityCategory, UnitOfArea, UnitOfPower, UnitOfPressure,
                                  UnitOfTemperature, UnitOfTime,
                                  UnitOfVolumeFlowRate)
 
@@ -161,6 +161,12 @@ ENTITY_LIST = [
     SensorSpec(
         id="air_flow_2nd_room",
         uom=UnitOfVolumeFlowRate.CUBIC_METERS_PER_HOUR,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+    SensorSpec(
+        id="room_area",
+        uom=UnitOfArea.SQUARE_METERS,
+        device_class=SensorDeviceClass.AREA,
         entity_category=EntityCategory.DIAGNOSTIC,
     ),
     # Damper positions are raw values from 0 to 31.
