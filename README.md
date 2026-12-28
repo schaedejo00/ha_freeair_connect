@@ -24,7 +24,7 @@ In case you would like to install manually:
 This component provides sensors for all major values provided by a FreeAir device.
 
 - `vent_pos_supply`, `vent_pos_extract`, `vent_pos_bath` (second room) and `vent_pos_bypass` show the positions of the dampers as raw values from 0 to 31.
-- `air_flow_2nd_room` shows the air flow from the second room as set with the DIP switches. It is not a measured value.
+- `air_flow_2nd_room` and `room_area` show the air flow from the second room and the area of the room as set with the DIP switches. They are not measured values.
 
 ## Local Server Mode
 
