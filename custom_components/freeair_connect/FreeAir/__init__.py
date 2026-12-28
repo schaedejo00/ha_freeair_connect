@@ -1,5 +1,6 @@
 import base64
 import logging
+import math
 import time
 from datetime import datetime
 
@@ -358,28 +359,25 @@ class Data:
         if self.temp_extract - self.temp_outdoor < 2:
             return 0
 
-        return round(
-            (self.air_flow * (self.temp_supply - self.temp_outdoor)) / 3 + 0.5, 1
-        )
+        return self._round(self.air_flow * (self.temp_supply - self.temp_outdoor) / 3)
 
     @property
     def heat_recovery(self):
         if self.air_flow == 0:
-            return 100
+            return 0
 
         if self.temp_extract - self.temp_outdoor < 2:
             return 100
 
-        return round(
+        return self._round(
             100
-            * (
-                1
-                - (self.temp_extract - self.temp_supply)
-                / (self.temp_extract - self.temp_outdoor)
-            )
-            + 0.5,
-            1,
+            * (self.temp_supply - self.temp_outdoor)
+            / (self.temp_extract - self.temp_outdoor)
         )
+
+    def _round(self, value):
+        """Round to an integer like the device does."""
+        return math.floor(value + 0.5)
 
     def count_implausible_values(self):
         """Count values that a device cannot send.
