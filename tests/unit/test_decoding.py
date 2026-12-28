@@ -116,3 +116,32 @@ def test_air_flow_2nd_room(dip_switch, air_flow):
     """The other DIP switches do not matter."""
     data = decode_local(Values(dip_switch=dip_switch))
     assert data.air_flow_2nd_room == air_flow
+
+
+@pytest.mark.parametrize(
+    ("code", "area"),
+    [(0, 20), (1, 25), (2, 35), (3, 45), (4, 60), (5, 75), (6, 30), (7, 50)],
+)
+def test_room_area(code, area):
+    """The other DIP switches do not matter."""
+    for others in (0, 0b10001111):
+        data = decode_local(Values(dip_switch=code << 4 | others))
+        assert data.room_area == area
+
+
+@pytest.mark.parametrize(
+    ("fan_speed", "temp_supply", "heat_recovery", "energy_savings"),
+    [(4, 18.0, 80, 107), (4, 18.25, 83, 110), (6, 18.125, 81, 163), (0, 18.0, 0, 0)],
+)
+def test_heat_recovery(fan_speed, temp_supply, heat_recovery, energy_savings):
+    """Calculate the same integers as the device."""
+    values = Values(
+        temp_extract=20.0,
+        temp_outdoor=10.0,
+        temp_supply=temp_supply,
+        fan_speed=fan_speed,
+        air_flow_avg=0,
+    )
+    data = decode_local(values)
+    assert data.heat_recovery == heat_recovery
+    assert data.energy_savings == energy_savings

@@ -188,3 +188,4 @@ async def test_damper_sensors(hass, port, url):
     for name, expected in zip(names, ("11", "12", "13", "14")):
         assert hass.states.get(f"sensor.freeair_99999_{name}").state == expected
     assert hass.states.get("sensor.freeair_99999_air_flow_2nd_room").state == "60"
+    assert hass.states.get("sensor.freeair_99999_room_area").state == "20"
