@@ -1,5 +1,11 @@
 # FreeAir Connect
 
+> **Temporary fork:** This is a fork of [mampfes/ha_freeair_connect](https://github.com/mampfes/ha_freeair_connect) by Steffen Zimmermann. Many thanks to him for creating and maintaining this integration!
+>
+> The fork contains improvements to the local server mode, which I would like to contribute back to the original project. It is only meant to bridge the time until then. If you do not need these changes, please use the original.
+>
+> Please report problems with this version here in the fork, not in the original project.
+
 This component adds data from [FreeAir Connect](https://www.freeair-connect.de) to Home Assistant.
 
 If you like this component, please give it a star on [github](https://github.com/mampfes/ha_freeair_connect).
