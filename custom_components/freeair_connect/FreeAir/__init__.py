@@ -403,7 +403,6 @@ class Data:
             0 <= self.fan_speed_supply <= 3600,
             0 <= self.fan_speed_extract <= 3600,
             self.filter_hours <= self.operating_hours,
-            -100 <= self.rssi <= 0,
             self.error_state in ERROR_TEXTS or self.error_state in (0, 22),
         ]
         return plausible.count(False)
@@ -582,8 +581,8 @@ class Connect:
     def _check_password(self, fad):
         """Decide whether the data can be used.
 
-        About 0.1 % of all packets with a wrong password look flawless, and
-        1.2 % have only one implausible value. A single one is tolerated
+        About 0.3 % of all packets with a wrong password look flawless, and
+        2.2 % have only one implausible value. A single one is tolerated
         because it can also be caused by a defective sensor.
         """
         implausible_values = fad.count_implausible_values()
