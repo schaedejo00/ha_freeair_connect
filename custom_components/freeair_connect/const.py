@@ -8,10 +8,8 @@ CONF_PASSWORD = "password"
 CONF_SERVER_MODE = "server_mode"
 CONF_LOCAL_SERVER_PORT = "local_server_port"
 CONF_RECORD_DATA = "record_data"
-CONF_RECORD_GENERATIONS = "record_generations"
 
 DEFAULT_LOCAL_SERVER_PORT = 80
-DEFAULT_RECORD_GENERATIONS = 24
 
 
 CONTROL_AUTO_TEXT = {

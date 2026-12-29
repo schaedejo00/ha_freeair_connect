@@ -6,13 +6,11 @@
           "data": {
             "server_mode": "Lokalen Server aktivieren",
             "local_server_port": "Port des lokalen Servers",
-            "record_data": "Originaldaten des Geräts aufzeichnen",
-            "record_generations": "Anzahl der aufbewahrten Monatsdateien"
+            "record_data": "Originaldaten des Geräts aufzeichnen"
           },
           "data_description": {
             "local_server_port": "Nur ändern, wenn ein Reverse-Proxy vor dem Server betrieben wird. Das Gerät erwartet den Server auf Port 80.",
-            "record_data": "Speichert jedes empfangene Datenpaket in einer Datei pro Monat, zum Beispiel für spätere Auswertungen. Benötigt etwa 50 MB pro Jahr. Nur im lokalen Server-Modus.",
-            "record_generations": "Ältere Dateien werden gelöscht. Dateien, die älter als ein Jahr sind, werden als ZIP-Datei komprimiert."
+            "record_data": "Speichert jedes empfangene Datenpaket in einer Datei pro Monat, zum Beispiel für spätere Auswertungen. Benötigt etwa 50 MB für das letzte Jahr und 8 MB für jedes weitere, weil ältere Dateien gezippt werden. Nur im lokalen Server-Modus."
           }
         }
       }

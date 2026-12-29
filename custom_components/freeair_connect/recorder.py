@@ -17,11 +17,10 @@ COMPRESS_AFTER_MONTHS = 12
 class PacketRecorder:
     """Write all data packets of one device to one file per month."""
 
-    def __init__(self, directory, serial_no, generations):
+    def __init__(self, directory, serial_no):
         self._directory = Path(directory) / serial_no
         self._serial_no = serial_no
-        self._generations = generations
-        self._cleaned_up_in = None
+        self._compressed_in = None
         self._failed = False
         self._lock = threading.Lock()
 
@@ -31,9 +30,9 @@ class PacketRecorder:
             try:
                 self._write(timestamp, version, data)
                 month = (timestamp.year, timestamp.month)
-                if self._cleaned_up_in != month:
-                    self._clean_up(month)
-                    self._cleaned_up_in = month
+                if self._compressed_in != month:
+                    self._compress_old_files(month)
+                    self._compressed_in = month
             except OSError as error:
                 if not self._failed:
                     _LOGGER.error(
@@ -54,27 +53,17 @@ class PacketRecorder:
             time = timestamp.isoformat(timespec="seconds")
             file.write(f"{time};{version};{base64.b64encode(data).decode()}\n")
 
-    def _clean_up(self, current_month):
-        """Delete the oldest files and compress those that are older than a year."""
+    def _compress_old_files(self, current_month):
         pattern = re.compile(
-            rf"freeair_{re.escape(self._serial_no)}_(\d{{4}})-(\d{{2}})\.(?:csv|zip)"
+            rf"freeair_{re.escape(self._serial_no)}_(\d{{4}})-(\d{{2}})\.csv"
         )
-        files = {}
-        for path in self._directory.iterdir():
+        for path in list(self._directory.iterdir()):
             if match := pattern.fullmatch(path.name):
-                month = (int(match[1]), int(match[2]))
-                files.setdefault(month, []).append(path)
-
-        months = sorted(files, reverse=True)
-        for month in months[self._generations :]:
-            for path in files[month]:
-                path.unlink()
-        for month in months[: self._generations]:
-            age = (current_month[0] - month[0]) * 12 + current_month[1] - month[1]
-            if age >= COMPRESS_AFTER_MONTHS:
-                for path in files[month]:
-                    if path.suffix == ".csv":
-                        self._compress(path)
+                year, month = int(match[1]), int(match[2])
+                age = (current_month[0] - year) * 12 + current_month[1] - month
+                # Never overwrite an archive, for example after the clock was wrong.
+                if age >= COMPRESS_AFTER_MONTHS and not path.with_suffix(".zip").exists():
+                    self._compress(path)
 
     def _compress(self, path):
         # The original is deleted only after the archive is complete.

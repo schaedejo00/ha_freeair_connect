@@ -13,9 +13,8 @@ from homeassistant.helpers.update_coordinator import (DataUpdateCoordinator,
                                                       UpdateFailed)
 from homeassistant.util import dt as dt_util
 
-from .const import (CONF_PASSWORD, CONF_RECORD_DATA, CONF_RECORD_GENERATIONS,
-                    CONF_SERIAL_NO, CONF_SERVER_MODE,
-                    DEFAULT_RECORD_GENERATIONS, DOMAIN)
+from .const import (CONF_PASSWORD, CONF_RECORD_DATA, CONF_SERIAL_NO,
+                    CONF_SERVER_MODE, DOMAIN)
 from .FreeAir import Connect, WrongPasswordError
 from .recorder import PacketRecorder
 
@@ -53,11 +52,7 @@ class FreeAirCoordinator(DataUpdateCoordinator):
             self._start_timer(LOCAL_TIMEOUT, self._handle_timeout)
             if entry.options.get(CONF_RECORD_DATA, False):
                 self._recorder = PacketRecorder(
-                    hass.config.path(DOMAIN),
-                    self.serial_no,
-                    entry.options.get(
-                        CONF_RECORD_GENERATIONS, DEFAULT_RECORD_GENERATIONS
-                    ),
+                    hass.config.path(DOMAIN), self.serial_no
                 )
 
     @property

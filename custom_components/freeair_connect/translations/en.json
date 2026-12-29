@@ -6,13 +6,11 @@
           "data": {
             "server_mode": "Enable local server",
             "local_server_port": "Local server port",
-            "record_data": "Record original device data",
-            "record_generations": "Number of monthly files to keep"
+            "record_data": "Record original device data"
           },
           "data_description": {
             "local_server_port": "Only change this when running a reverse proxy in front of the server. The device expects to reach the server on port 80.",
-            "record_data": "Saves every received data packet to one file per month, for example for later analysis. Needs about 50 MB per year. Only in local server mode.",
-            "record_generations": "Older files are deleted. Files that are older than one year are compressed as ZIP files."
+            "record_data": "Saves every received data packet to one file per month, for example for later analysis. Needs about 50 MB for the last year and 8 MB for every further one, because older files are compressed. Only in local server mode."
           }
         }
       }
