@@ -1,8 +1,8 @@
 # FreeAir Connect
 
-> **Temporary fork:** This is a fork of [mampfes/ha_freeair_connect](https://github.com/mampfes/ha_freeair_connect) by Steffen Zimmermann. Many thanks to him for creating and maintaining this integration!
+> **Temporary fork:** The original project is [mampfes/ha_freeair_connect](https://github.com/mampfes/ha_freeair_connect). Many thanks to [Steffen Zimmermann (mampfes)](https://github.com/mampfes) for creating and maintaining this integration!
 >
-> The fork contains improvements to the local server mode, which I would like to contribute back to the original project. It is only meant to bridge the time until then. If you do not need these changes, please use the original.
+> This fork contains improvements to the local server mode and will only exist until they have hopefully been integrated into the original project ([first pull request](https://github.com/mampfes/ha_freeair_connect/pull/33)). After that, please switch back to the original. If you do not need these changes, please use the original right away.
 >
 > Please report problems with this version here in the fork, not in the original project.
 
