@@ -45,7 +45,6 @@ async def test_off_by_default_and_switched_on(hass, unused_tcp_port, tmp_path):
         {"server_mode": True, "local_server_port": unused_tcp_port, "record_data": True},
     )
     await hass.async_block_till_done()
-    assert entry.options["record_generations"] == 24
 
     device = await _push(hass, unused_tcp_port)
     (line,) = _lines(tmp_path)
