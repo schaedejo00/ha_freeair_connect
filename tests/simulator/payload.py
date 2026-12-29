@@ -31,6 +31,7 @@ LAYOUT = {
     "filter_hours": [(16, 0, 7), (17, 0, 7), (40, 4, 2)],
     "board_version": [(22, 0, 8)],
     "error_state": [(24, 0, 5)],
+    "error_code": [(12, 0, 7), (40, 6, 1)],
     "vent_pos_supply": [(25, 0, 5)],
     "vent_pos_extract": [(26, 0, 5)],
     "vent_pos_bath": [(27, 0, 5)],
@@ -63,6 +64,7 @@ class Values:
     filter_hours: int = 2000
     board_version: int = 10
     error_state: int = 0
+    error_code: int = 0
     vent_pos_supply: int = 20
     vent_pos_extract: int = 20
     vent_pos_bath: int = 0

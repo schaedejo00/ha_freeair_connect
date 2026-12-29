@@ -173,6 +173,16 @@ async def test_wrong_password(hass, port, url):
     assert hass.states.get(entity_id).state == "18.5"
 
 
+async def test_error_code(hass, port, url):
+    """The error code is available for troubleshooting."""
+    await _setup(hass, add_entry(hass, port=port))
+    device = FakeDevice()
+    device.values.error_code = 200
+    await hass.async_add_executor_job(device.push, url)
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.freeair_99999_error_code").state == "200"
+
+
 async def test_damper_sensors(hass, port, url):
     """Every damper has its own sensor."""
     await _setup(hass, add_entry(hass, port=port))

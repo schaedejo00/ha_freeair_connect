@@ -53,6 +53,13 @@ def test_local():
     assert_values(decode_local(values), values)
 
 
+@pytest.mark.parametrize("error_code", [1, 127, 128, 255])
+def test_error_code(error_code):
+    """The error code is split into two parts."""
+    values = Values(error_code=error_code)
+    assert_values(decode_local(values), values)
+
+
 @pytest.mark.parametrize(
     ("version", "aes256"),
     [("2x9x0", False), ("2x13x0", False), ("2x14x0", True), ("2x24x0", True)],
