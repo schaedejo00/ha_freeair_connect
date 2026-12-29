@@ -11,9 +11,13 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.update_coordinator import (DataUpdateCoordinator,
                                                       UpdateFailed)
+from homeassistant.util import dt as dt_util
 
-from .const import CONF_PASSWORD, CONF_SERIAL_NO, CONF_SERVER_MODE, DOMAIN
+from .const import (CONF_PASSWORD, CONF_RECORD_DATA, CONF_RECORD_GENERATIONS,
+                    CONF_SERIAL_NO, CONF_SERVER_MODE,
+                    DEFAULT_RECORD_GENERATIONS, DOMAIN)
 from .FreeAir import Connect, WrongPasswordError
+from .recorder import PacketRecorder
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -44,8 +48,17 @@ class FreeAirCoordinator(DataUpdateCoordinator):
         self._rejected_logins = 0
         self._cancel_timer = None
         entry.async_on_unload(self.cancel_timer)
+        self._recorder = None
         if self.server_mode:
             self._start_timer(LOCAL_TIMEOUT, self._handle_timeout)
+            if entry.options.get(CONF_RECORD_DATA, False):
+                self._recorder = PacketRecorder(
+                    hass.config.path(DOMAIN),
+                    self.serial_no,
+                    entry.options.get(
+                        CONF_RECORD_GENERATIONS, DEFAULT_RECORD_GENERATIONS
+                    ),
+                )
 
     @property
     def error_text(self):
@@ -122,6 +135,10 @@ class FreeAirCoordinator(DataUpdateCoordinator):
             return
         self._start_timer(LOCAL_TIMEOUT, self._handle_timeout)
         self.async_set_updated_data(data)
+        if self._recorder:
+            self.hass.async_add_executor_job(
+                self._recorder.write, dt_util.now(), version, data.raw_data
+            )
 
     @callback
     def take_command(self):

@@ -75,6 +75,11 @@ class Data:
         return "operation_mode" in self._assumed_states
 
     @property
+    def raw_data(self):
+        """Decrypted data as sent by the device."""
+        return self._data
+
+    @property
     def timestamp(self):
         return self._timestamp
 
