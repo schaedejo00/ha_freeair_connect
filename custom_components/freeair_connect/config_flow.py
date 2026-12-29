@@ -11,8 +11,9 @@ from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers.selector import (TextSelector, TextSelectorConfig,
                                             TextSelectorType)
 
-from .const import (CONF_LOCAL_SERVER_PORT, CONF_PASSWORD, CONF_SERIAL_NO,
-                    CONF_SERVER_MODE, DEFAULT_LOCAL_SERVER_PORT, DOMAIN)
+from .const import (CONF_LOCAL_SERVER_PORT, CONF_PASSWORD, CONF_RECORD_DATA,
+                    CONF_SERIAL_NO, CONF_SERVER_MODE,
+                    DEFAULT_LOCAL_SERVER_PORT, DOMAIN)
 from .FreeAir import Connect, WrongPasswordError
 from .server import get_server
 
@@ -36,6 +37,7 @@ class FreeAirOptionsFlowHandler(config_entries.OptionsFlowWithReload):
             CONF_LOCAL_SERVER_PORT,
             self.config_entry.data.get(CONF_LOCAL_SERVER_PORT, DEFAULT_LOCAL_SERVER_PORT),
         )
+        current_record_data = self.config_entry.options.get(CONF_RECORD_DATA, False)
         if user_input is not None:
             return self.async_create_entry(title="", data=user_input)
 
@@ -45,6 +47,7 @@ class FreeAirOptionsFlowHandler(config_entries.OptionsFlowWithReload):
                 {
                     vol.Optional(CONF_SERVER_MODE, default=current_server_mode): bool,
                     vol.Optional(CONF_LOCAL_SERVER_PORT, default=current_port): PORT_SCHEMA,
+                    vol.Optional(CONF_RECORD_DATA, default=current_record_data): bool,
                 }
             ),
         )

@@ -41,6 +41,15 @@ During setup, Home Assistant waits for the first data of the device to check the
 
 The communication is described in [docs/protocol.md](docs/protocol.md).
 
+### Recording the Original Device Data
+
+Enable **"Originaldaten des Geräts aufzeichnen"** / **"Record original device data"** in the options of a device to save every received data packet, for example for later analysis. The files are stored in the configuration folder of Home Assistant, one per month: `freeair_connect/<serial number>/freeair_<serial number>_2026-12.csv`
+
+- Each line contains the time, the firmware version and the decrypted data (Base64). The password is not included.
+- Files that are older than one year are compressed as ZIP files. Each device needs about 50 MB for the last year and 8 MB for every further one.
+- Files are never deleted automatically. You can delete old ones yourself.
+- The files are part of the backups of Home Assistant. The CO2 values can show when someone was in the room.
+
 ## Refresh Service
 
 If you want to trigger a manual refresh of the data from the cloud, you can call the service (devices in local server mode send their data on their own):

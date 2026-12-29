@@ -5,10 +5,12 @@
           "description": "Im lokalen Server-Modus sendet das Gerät Daten direkt an Home Assistant. Dazu muss die IP-Adresse von Home Assistant in der FreeAir USB-App am Gerät eingestellt werden.",
           "data": {
             "server_mode": "Lokalen Server aktivieren",
-            "local_server_port": "Port des lokalen Servers"
+            "local_server_port": "Port des lokalen Servers",
+            "record_data": "Originaldaten des Geräts aufzeichnen"
           },
           "data_description": {
-            "local_server_port": "Nur ändern, wenn ein Reverse-Proxy vor dem Server betrieben wird. Das Gerät erwartet den Server auf Port 80."
+            "local_server_port": "Nur ändern, wenn ein Reverse-Proxy vor dem Server betrieben wird. Das Gerät erwartet den Server auf Port 80.",
+            "record_data": "Speichert jedes empfangene Datenpaket in einer Datei pro Monat, zum Beispiel für spätere Auswertungen. Benötigt etwa 50 MB für das letzte Jahr und 8 MB für jedes weitere, weil ältere Dateien gezippt werden. Nur im lokalen Server-Modus."
           }
         }
       }
