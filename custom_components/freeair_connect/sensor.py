@@ -144,10 +144,10 @@ ENTITY_LIST = [
     #        id="error_line_nbr",
     #        entity_category=EntityCategory.DIAGNOSTIC,
     #    ),
-    #    SensorSpec(
-    #        id="error_code",
-    #        entity_category=EntityCategory.DIAGNOSTIC,
-    #    ),
+    SensorSpec(
+        id="error_code",
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
     SensorSpec(
         id="air_flow_avg",
         uom=UnitOfVolumeFlowRate.CUBIC_METERS_PER_HOUR,
